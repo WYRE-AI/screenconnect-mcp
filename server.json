@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.WYRE-AI/screenconnect-mcp",
   "title": "ScreenConnect",
-  "description": "MCP server for ConnectWise ScreenConnect RESTful API Manager: session inventory and remote operations.",
+  "description": "MCP server for ConnectWise ScreenConnect RESTful API Manager: session inventory and remote ops.",
   "repository": {
     "url": "https://github.com/WYRE-AI/screenconnect-mcp",
     "source": "github"
