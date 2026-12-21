@@ -8,15 +8,21 @@ import { requireConfirm } from '../validate.js';
 import { logger } from '../utils/logger.js';
 import type { ToolArgs, ToolDef, CallToolResult } from './types.js';
 import { MissingCredentialsError } from '../client.js';
+/** Tool set returned by the toolset builder. */
 export interface Toolset {
+  /** Effective tiers enabled by this toolset. */
   tiers: ReadonlySet<ToolTier>;
+  /** Public MCP tools in this toolset. */
   tools: Tool[];
+  /** Dispatch implementation with argument filtering and output handling. */
   dispatch: (name: string, args: unknown, signal?: AbortSignal) => Promise<CallToolResult>;
 }
+/** Picks only properties declared by the tool's input schema from the supplied arguments. */
 export function pickDeclaredArgs(tool: Tool, args: unknown): ToolArgs {
   const source = args && typeof args === 'object' && !Array.isArray(args) ? args as ToolArgs : {};
   return Object.fromEntries(Object.keys(tool.inputSchema.properties ?? {}).filter(k => Object.hasOwn(source, k)).map(k => [k, source[k]]));
 }
+/** Builds a toolset from the supplied tool definitions for the enabled tiers. */
 export function buildToolset(tiers: ReadonlySet<ToolTier>, defs: readonly ToolDef[]): Toolset {
   const enabled = defs.filter(d => tiers.has(d.tier));
   return { tiers, tools: enabled.map(d => d.tool), dispatch: async (name, rawArgs, signal) => {

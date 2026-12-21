@@ -1,6 +1,8 @@
 import { ArgumentError } from './types.js';
 import { optionalBool, optionalEnum, optionalString } from './validate.js';
+/** Session types supported by structured session search. */
 export const SESSION_TYPES = ['Support', 'Meeting', 'Access'] as const;
+/** Validates a customProperties map and returns its normalized slot-to-value entries. */
 export function customProperties(value: unknown): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ArgumentError('customProperties must be a map of slots 1..8 to strings.');
   const result: Record<string, string> = {};
@@ -10,6 +12,7 @@ export function customProperties(value: unknown): Record<string, string> {
   }
   return result;
 }
+/** Builds a ScreenConnect structured filter from validated arguments or a raw filter. */
 export function buildFilter(args: Record<string, unknown>): string {
   const raw = optionalString(args, 'filter', { max: 4000 });
   const keys = ['sessionType', 'name', 'machineName', 'serialNumber', 'loggedOnUser', 'operatingSystem', 'customProperties', 'onlineOnly'];

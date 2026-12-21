@@ -107,7 +107,15 @@ const nodeTransport: Transport = (url, init, allowPrivate) =>
           resolve(new Response(null, { status, headers: out }));
           return;
         }
-        resolve(new Response(Readable.toWeb(res) as ReadableStream<Uint8Array>, { status, statusText: res.statusMessage, headers: out }));
+        let response: Response;
+        try {
+          response = new Response(Readable.toWeb(res) as ReadableStream<Uint8Array>, { status, statusText: res.statusMessage, headers: out });
+        } catch {
+          res.destroy(new Error('ScreenConnect response could not be converted.'));
+          reject(new ScreenConnectApiError('ScreenConnect response could not be converted.'));
+          return;
+        }
+        resolve(response);
       }
     );
     req.on('error', reject);

@@ -1,8 +1,9 @@
-import { callApi } from '../client.js';
+import { callApi, credentialSecrets } from '../client.js';
 import { currentAbortSignal, runWithAbortSignal } from '../egress.js';
 import { buildFilter, SESSION_TYPES } from '../filter.js';
 import { CAMPAIGN_START, IOC_SET_VERSION, IOCS, type Ioc } from '../hunt/iocs.js';
 import { ArgumentError, ScreenConnectApiError } from '../types.js';
+import { redactText } from '../redact.js';
 import { object, timestamp } from './sessions.js';
 import type { ToolArgs, ToolDef } from './types.js';
 
@@ -142,7 +143,8 @@ async function hunt(a: ToolArgs, creds: Parameters<typeof callApi>[0]) {
   let cursor = 0;
   const inWindow = (t: number) => Number.isFinite(t) && t >= since && t <= until;
   function add(s: Obj, type: string, severity: Severity, text: string, context: Partial<Finding> = {}) {
-    findings.push({ sessionId: string(s.SessionID), sessionName: string(s.Name), machineName: string(object(s.GuestInfo).MachineName), type, severity, snippet: snippet(text), ...context });
+    const display = redactText(text, credentialSecrets());
+    findings.push({ sessionId: string(s.SessionID), sessionName: string(s.Name), machineName: string(object(s.GuestInfo).MachineName), type, severity, snippet: snippet(display), ...context });
   }
   function scan(s: Obj, value: unknown, field: string, context: Partial<Finding> = {}): boolean {
     const text = printable(value);
@@ -171,8 +173,9 @@ async function hunt(a: ToolArgs, creds: Parameters<typeof callApi>[0]) {
     const hit = scan(s, e, 'Events', context);
     if (kind) {
       const text = commandText(e, kind);
-      add(s, 'command_event', 'info', text, context);
-      const normalized = normalizeCommand(text);
+      const display = redactText(text, credentialSecrets());
+      add(s, 'command_event', 'info', display, context);
+      const normalized = normalizeCommand(display);
       if (normalized) executions.push({ session: s, time, operator, text: normalized, kind, iocMatched: hit });
     }
   }
@@ -185,7 +188,9 @@ async function hunt(a: ToolArgs, creds: Parameters<typeof callApi>[0]) {
       while (cursor < sessions.length && !signal.aborted && Date.now() < deadline) {
         const s = sessions[cursor++];
         try {
-          const d = object(await bounded(signal, () => runWithAbortSignal(signal, () => callApi(creds, 'GetSessionDetailsBySessionID', [s.SessionID]))));
+          const response = await bounded(signal, () => runWithAbortSignal(signal, () => callApi(creds, 'GetSessionDetailsBySessionID', [s.SessionID])));
+          if (response === null || typeof response !== 'object' || Array.isArray(response) || Object.keys(response).length === 0) throw new ScreenConnectApiError('Expected a ScreenConnect session details response.');
+          const d = object(response);
           if (signal.aborted || Date.now() >= deadline) break;
           scanned++;
           for (const e of array(d.Events)) event(s, e);

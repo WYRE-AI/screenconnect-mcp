@@ -21,6 +21,7 @@ import { logger } from './utils/logger.js';
  */
 
 const LOOPBACK_HOST = '127.0.0.1';
+/** Minimum accepted gateway S2S secret length. */
 export const MIN_S2S_SECRET_LENGTH = 32;
 
 const KNOWN_PLACEHOLDER_SECRETS = new Set([
@@ -38,15 +39,23 @@ const KNOWN_PLACEHOLDER_SECRETS = new Set([
   'conduit-s2s-secret',
 ]);
 
+/** Startup failure caused by invalid or unsafe HTTP transport configuration. */
 export class StartupError extends Error {}
 
+/** Authentication mode for the HTTP transport. */
 export type { AuthMode };
 
+/** Configuration for the HTTP transport. */
 export interface HttpConfig {
+  /** Gateway S2S secret; empty permits insecure loopback development only. */
   s2sSecret: string;
+  /** Host interface the HTTP server binds. */
   host: string;
+  /** TCP port for the HTTP server. */
   port: number;
+  /** Authentication mode used by this server instance. */
   authMode: AuthMode;
+  /** Host allowlist; null permits any host. */
   allowedHosts: ReadonlySet<string> | null;
 }
 
@@ -73,7 +82,7 @@ function parseAllowedHosts(raw: string | undefined): ReadonlySet<string> | null 
   return entries.length ? new Set(entries) : null;
 }
 
-/** Validates the environment for the HTTP transport. Throws StartupError; never logs the secret. */
+/** Validates the environment and returns the HTTP transport configuration; throws StartupError. */
 export function resolveHttpConfig(env: NodeJS.ProcessEnv = process.env): HttpConfig {
   let authMode: AuthMode;
   try {
@@ -181,6 +190,14 @@ function tierHeader(req: IncomingMessage): string | undefined {
   return Array.isArray(raw) ? raw.join(',') : raw;
 }
 
+/**
+ * Starts the stateless Streamable HTTP server.
+ *
+ * @param config Optional HTTP configuration; defaults to `resolveHttpConfig()`.
+ *   A supplied configuration bypasses environment resolution and startup validation.
+ *   Gateway mode locks process-wide state for the lifetime of the server.
+ * @returns The started HTTP server; the caller owns shutdown.
+ */
 export async function startHttpServer(config: HttpConfig = resolveHttpConfig()): Promise<Server> {
   if (config.authMode === 'gateway') lockGatewayMode();
   const toolset = getDefaultToolset();

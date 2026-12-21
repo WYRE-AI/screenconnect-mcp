@@ -26,6 +26,14 @@ export const S2S_HEADER = 'x-gateway-s2s';
 
 const HEADER_VALUE_RE = /^t=(\d{1,15}),v1=([0-9a-f]{64})$/;
 
+/**
+ * Verifies a gateway service-to-service proof.
+ *
+ * @param headerValue Raw `X-Gateway-S2S` proof; the timestamp and signature are comma-separated.
+ * @param secret Gateway-derived secret used for HMAC verification.
+ * @param maxSkewSeconds Allowed clock skew from the current Unix time in seconds.
+ * @returns True only for a valid, sufficiently fresh signature; false for missing, malformed, stale, or invalid proofs.
+ */
 export function verifyS2sHeader(
   headerValue: string | undefined,
   secret: string,
