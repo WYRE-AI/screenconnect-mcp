@@ -17,7 +17,9 @@ type Finding = {
 type Execution = { session: Obj; time: number; operator: string; text: string; kind: 'command' | 'toolbox'; iocMatched: boolean };
 const array = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
 const string = (v: unknown): string => typeof v === 'string' ? v : '';
-// Structured values are key-redacted before flattening, so secrets under sensitive keys never reach a snippet.
+// Matching uses the original value so redaction can never hide an IOC.
+const rawText = (v: unknown): string => typeof v === 'string' ? v : JSON.stringify(v) ?? '';
+// Display text is key-redacted before flattening, so secrets under sensitive keys never reach a snippet.
 const printable = (v: unknown): string => typeof v === 'string' ? v : JSON.stringify(redactValue(v)) ?? '';
 const snippet = (v: string): string => v.replace(/\s+/g, ' ').slice(0, 300);
 export function normalizeIoc(v: string): string {
@@ -150,12 +152,13 @@ async function hunt(a: ToolArgs, creds: Parameters<typeof callApi>[0]) {
     findings.push({ sessionId: string(s.SessionID), sessionName: string(s.Name), machineName: string(object(s.GuestInfo).MachineName), type, severity, snippet: snippet(display), ...context });
   }
   function scan(s: Obj, value: unknown, field: string, context: Partial<Finding> = {}): boolean {
-    const text = printable(value);
-    const normalized = normalizeIoc(text);
+    // Match against the unredacted text; add() redacts the snippet built from the key-redacted display text.
+    const normalized = normalizeIoc(rawText(value));
+    const display = printable(value);
     let hit = false;
     for (const ioc of iocs) if (contains(normalized, ioc)) {
       hit = true;
-      add(s, 'ioc_match', ioc.severity, text, { ...context, field, matchedIoc: ioc.value, iocKind: ioc.kind });
+      add(s, 'ioc_match', ioc.severity, display, { ...context, field, matchedIoc: ioc.value, iocKind: ioc.kind });
     }
     return hit;
   }

@@ -262,8 +262,9 @@ async function sessionUpdateCustomProperties(a: ToolArgs, c: ScreenConnectCreden
   const sid = requiredId(a, 'sessionId');
   const updates = customProperties(a.customProperties);
   const s = await session(c, sid);
-  if (s.CustomPropertyValues !== undefined && (!Array.isArray(s.CustomPropertyValues) || s.CustomPropertyValues.length > 8 || s.CustomPropertyValues.some(v => typeof v !== 'string')))
-    throw new ScreenConnectApiError('Invalid current custom properties; refusing to overwrite.');
+  // A missing field is not treated as eight empty slots: the update replaces all slots, so that could clear existing values.
+  if (!Array.isArray(s.CustomPropertyValues) || s.CustomPropertyValues.length > 8 || s.CustomPropertyValues.some(v => typeof v !== 'string'))
+    throw new ScreenConnectApiError('Current custom properties are missing or invalid; refusing to overwrite.');
   const current = Array.from({
     length: 8
   }, (_, i) => array(s.CustomPropertyValues)[i] ?? '');

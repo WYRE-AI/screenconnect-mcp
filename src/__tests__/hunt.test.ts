@@ -158,3 +158,17 @@ it.each([{ since: 'bad' }, { since: '2026-02-30T00:00:00Z' }, { until: since }, 
   expect((await toolset().dispatch('screenconnect_hunt_campaign', { since, until, ...args })).isError).toBe(true);
   expect(spy).not.toHaveBeenCalled();
 });
+
+import { redactValue } from '../redact.js';
+
+it('matches an extra IOC stored under a sensitive key while keeping the snippet redacted', async () => {
+  fixture([event({ AccessToken: 'tok-custom-marker-value' })]);
+  const r = await hunt({ extraIocs: ['custom-marker-value'] });
+  expect(r.findings.some((f: any) => f.type === 'ioc_match' && f.field === 'Events')).toBe(true);
+  expect(r.summary.flaggedSessions).toBe(1);
+  expect(JSON.stringify(r)).not.toContain('tok-custom-marker-value');
+});
+
+it('redacts the whole subtree when a sensitive key holds an object', () => {
+  expect(redactValue({ Password: { Value: 'hunter2-secret', Nested: { Deep: 'x' } }, Name: 'ok' })).toEqual({ Password: '[REDACTED]', Name: 'ok' });
+});

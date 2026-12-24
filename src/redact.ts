@@ -44,7 +44,8 @@ export function redactValue(value: unknown, depth = 0): unknown {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
-      if (isSensitiveKey(key) && (typeof v === 'string' || Array.isArray(v))) {
+      // A sensitive key's object (or array) value is redacted as a whole, not recursed into.
+      if (isSensitiveKey(key) && (typeof v === 'string' || (v !== null && typeof v === 'object'))) {
         out[key] = typeof v === 'string' && v.length === 0 ? v : REDACTED;
       } else {
         out[key] = redactValue(v, depth + 1);
