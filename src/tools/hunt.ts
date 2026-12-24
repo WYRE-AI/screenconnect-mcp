@@ -3,7 +3,7 @@ import { currentAbortSignal, runWithAbortSignal } from '../egress.js';
 import { buildFilter, SESSION_TYPES } from '../filter.js';
 import { CAMPAIGN_START, IOC_SET_VERSION, IOCS, type Ioc } from '../hunt/iocs.js';
 import { ArgumentError, ScreenConnectApiError } from '../types.js';
-import { redactText } from '../redact.js';
+import { redactText, redactValue } from '../redact.js';
 import { object, timestamp } from './sessions.js';
 import type { ToolArgs, ToolDef } from './types.js';
 
@@ -17,7 +17,8 @@ type Finding = {
 type Execution = { session: Obj; time: number; operator: string; text: string; kind: 'command' | 'toolbox'; iocMatched: boolean };
 const array = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
 const string = (v: unknown): string => typeof v === 'string' ? v : '';
-const printable = (v: unknown): string => typeof v === 'string' ? v : JSON.stringify(v) ?? '';
+// Structured values are key-redacted before flattening, so secrets under sensitive keys never reach a snippet.
+const printable = (v: unknown): string => typeof v === 'string' ? v : JSON.stringify(redactValue(v)) ?? '';
 const snippet = (v: string): string => v.replace(/\s+/g, ' ').slice(0, 300);
 export function normalizeIoc(v: string): string {
   return v.toLowerCase().replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)/g, '.')
@@ -99,8 +100,10 @@ function operatorName(e: Obj, fallback = ''): string {
 }
 function commandText(e: Obj, kind: 'command' | 'toolbox'): string {
   const data = object(e.Data);
-  return kind === 'toolbox' ? string(data.Name ?? data.ItemName ?? data.ToolboxItemName) || printable(e.Data)
-    : string(data.CommandText ?? data.Command) || printable(e.Data);
+  const named = kind === 'toolbox' ? data.Name ?? data.ItemName ?? data.ToolboxItemName : data.CommandText ?? data.Command;
+  if (typeof named === 'string' && named) return named;
+  // Non-string payloads are redacted while still structured, before flattening.
+  return typeof e.Data === 'string' ? e.Data : JSON.stringify(redactValue(e.Data)) ?? '';
 }
 function normalizeCommand(text: string): string {
   return text.replace(/^\s*#!ps\s*$/gim, '').replace(/^\s*#(?:timeout|maxlength)=[^\r\n]*$/gim, '').replace(/\s+/g, ' ').toLowerCase().trim();

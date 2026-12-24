@@ -38,7 +38,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 # SCREENCONNECT_TOOL_TIERS includes admin.
 ENV NODE_ENV=production \
     LOG_LEVEL=info \
-    MCP_TRANSPORT=stdio \
+    MCP_TRANSPORT=http \
     MCP_HTTP_PORT=8080 \
     MCP_HTTP_HOST=0.0.0.0 \
     AUTH_MODE=gateway \

@@ -22,8 +22,8 @@ export function assertSafePathSegment(value: string, label = 'path parameter'): 
   return value;
 }
 
+/** Returns the trimmed optional string, or undefined for absent/null values. */
 export function optionalString(args: Args, key: string, opts: { max?: number; pattern?: RegExp } = {}): string | undefined {
-  /** Returns the trimmed optional string, or undefined for absent/null values. */
   const v = args[key];
   if (v === undefined || v === null) return undefined;
   if (typeof v !== 'string') throw new ArgumentError(`"${key}" must be a string.`);
@@ -34,21 +34,21 @@ export function optionalString(args: Args, key: string, opts: { max?: number; pa
   return trimmed;
 }
 
+/** Returns the required trimmed string, or throws ArgumentError when absent or invalid. */
 export function requiredString(args: Args, key: string, opts: { max?: number; pattern?: RegExp } = {}): string {
-  /** Returns the required trimmed string, or throws ArgumentError when absent or invalid. */
   const v = optionalString(args, key, opts);
   if (v === undefined) throw new ArgumentError(`"${key}" is required.`);
   return v;
 }
 
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Returns a required ScreenConnect session identifier after format validation. */
 export function requiredId(args: Args, key: string): string {
-  /** Returns a required ScreenConnect session identifier after format validation. */
   return requiredString(args, key, { max: 36, pattern: SESSION_ID });
 }
 
+/** Returns an optional integer in range, or undefined when absent/null. */
 export function optionalInt(args: Args, key: string, opts: { min: number; max: number }): number | undefined {
-  /** Returns an optional integer in range, or undefined when absent/null. */
   const v = args[key];
   if (v === undefined || v === null) return undefined;
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
@@ -57,24 +57,24 @@ export function optionalInt(args: Args, key: string, opts: { min: number; max: n
   return n;
 }
 
+/** Returns an optional boolean, rejecting non-boolean values. */
 export function optionalBool(args: Args, key: string): boolean | undefined {
-  /** Returns an optional boolean, rejecting non-boolean values. */
   const v = args[key];
   if (v === undefined || v === null) return undefined;
   if (typeof v !== 'boolean') throw new ArgumentError(`"${key}" must be a boolean.`);
   return v;
 }
 
+/** Returns an optional enum value from the allowed values, or undefined when absent/null. */
 export function optionalEnum<T extends string>(args: Args, key: string, allowed: readonly T[]): T | undefined {
-  /** Returns an optional enum value from the allowed values, or undefined when absent/null. */
   const v = optionalString(args, key, { max: 100 });
   if (v === undefined) return undefined;
   if (!(allowed as readonly string[]).includes(v)) throw new ArgumentError(`"${key}" must be one of: ${allowed.join(', ')}.`);
   return v as T;
 }
 
+/** Returns a required enum value from the allowed values, or throws ArgumentError when absent/invalid. */
 export function requiredEnum<T extends string>(args: Args, key: string, allowed: readonly T[]): T {
-  /** Returns a required enum value from the allowed values, or throws ArgumentError when absent/invalid. */
   const v = optionalEnum(args, key, allowed);
   if (v === undefined) throw new ArgumentError(`"${key}" is required (one of: ${allowed.join(', ')}).`);
   return v;
